@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "outputDirectory": "dist",
+  "functions": {"api/index.js": {"includeFiles": "dist/**"}},
+  "routes": [
+    {"src": "/(.*)", "dest": "/api/index?__path=$1"}
+  ]
+}

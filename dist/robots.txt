@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aoneprintweb.vercel.app/sitemap.xml
