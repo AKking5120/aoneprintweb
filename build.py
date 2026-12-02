@@ -6,7 +6,7 @@ import os
 import re
 
 ROOT = Path('dist')
-ORIGIN = os.getenv('AONE_SITE_URL', 'https://aoneprintweb.vercel.app')
+ORIGIN = os.getenv('AONE_SITE_URL', 'https://aoneprints.in')
 EMAIL = 'aoneprints1810@gmail.com'
 ADDRESS = 'B-17, Harsh Vihar, Tanki Road, Meethapur, Badarpur, New Delhi – 110044'
 MAP = 'https://www.google.com/maps/dir/?' + urlencode({'api': 1, 'destination': ADDRESS})
@@ -63,13 +63,13 @@ page('/', HEADLINE, 'Explore printing, signage, business stationery, wall panels
 <h1>Printing &amp; Home Décor <span>in Badarpur, New Delhi.</span></h1><p>{e(TAGLINE)}</p>
 <div class="actions">{button('Explore Printing', '/printing/')}{button('Explore Home Décor', '/home-decor/', 'outline')}</div>
 <div class="hero-links"><a href="/quote/">Request a Quote</a></div></div>
-<div class="hero-art"><img src="/assets/studio.webp" width="1200" height="800" alt="Illustrative studio still life of yellow print materials and textured wall finishes"></div>
+<div class="hero-art"><img src="/assets/studio.webp" width="1200" height="800" fetchpriority="high" alt="Illustrative studio still life of yellow print materials and textured wall finishes"></div>
 </div></section>
-<div class="location"><div class="wrap"><strong>{e(ADDRESS)}</strong>{directions()}</div></div>
-<section class="wrap section"><header class="section-head"><h2>Explore our catalog</h2><p>Find a product and request a quote for your project.</p></header>
+<div class="location"><div class="wrap"><div><span>Visit the shop</span><strong>{e(ADDRESS)}</strong></div>{directions()}</div></div>
+<section class="wrap section catalog-home"><header class="section-head"><div><h2>Explore our catalog</h2></div><p>Find a product and request a quote for your project.</p></header>
 <div class="collection">
-<article><div class="icon" aria-hidden="true">▤</div><h3>Printing</h3><p>Banners, shop signage, business stationery, marketing materials, wedding invitations and personalised prints.</p>{button('Browse Printing', '/printing/', 'dark')}</article>
-<article><div class="icon" aria-hidden="true">▥</div><h3>Interior &amp; Exterior Décor</h3><p>Wall panels, decorative finishes, wallpapers, flooring and roofing.</p>{button('Browse Home Décor', '/home-decor/', 'dark')}</article>
+<article><div class="collection-image"><img src="/assets/demos/visiting-cards.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Printing</h3><p>Banners, shop signage, business stationery, marketing materials, wedding invitations and personalised prints.</p>{button('Browse Printing', '/printing/', 'dark')}</div></article>
+<article><div class="collection-image"><img src="/assets/demos/wpc-fluted-panels.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Interior &amp; Exterior Décor</h3><p>Wall panels, decorative finishes, wallpapers, flooring and roofing.</p>{button('Browse Home Décor', '/home-decor/', 'dark')}</div></article>
 </div></section>
 <section class="callout"><div class="wrap"><div><h2>Have a project in mind?</h2><p>Tell us what you need and share your project details.</p></div>{button('Request a Quote', '/quote/', 'dark')}</div></section>
 ''')
