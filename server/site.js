@@ -38,8 +38,8 @@ function adminPage(title, content) {
   return html(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>${escape(title)} | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"></head>
-<body><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/admin/"><span class="mark" aria-hidden="true">A1</span>Aone Prints Admin</a><div class="actions"><a href="/">View website</a><form method="post" action="/admin/sign-out/"><button class="btn small outline">Sign out</button></form></div></div></header>
-<main class="wrap section"><h1>${escape(title)}</h1><div class="admin-layout">${content}</div></main></body></html>`);
+<body class="admin-body"><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/admin/"><span class="mark" aria-hidden="true">A1</span>Aone Prints Admin</a><div class="actions"><a href="/">View website</a><form method="post" action="/admin/sign-out/"><button class="btn small outline">Sign out</button></form></div></div></header>
+<main class="wrap section"><div class="admin-heading"><h1>${escape(title)}</h1></div><div class="admin-layout">${content}</div></main><script defer src="/assets/admin.js"></script></body></html>`);
 }
 
 function select(name, values, selected) {
@@ -52,34 +52,48 @@ async function adminHome(env, url) {
   const [settings, page] = await Promise.all([
     read(bucket, 'settings'), bucket.list({ prefix: 'quotes/', limit: 25, cursor: url.searchParams.get('cursor') || undefined })
   ]);
-  const entries = await Promise.all(page.objects.map(item => read(bucket, item.key)));
-  const notice = url.searchParams.has('saved') ? '<p role="status">Changes saved.</p>' : '';
-  const messages = entries.filter(Boolean).map(entry => `<details>
-<summary>${escape(entry.product)} · ${escape(entry.Name)} · ${escape(entry.status)} · ${escape(entry.created.slice(0, 10))}</summary>
+  const entries = (await Promise.all(page.objects.map(item => read(bucket, item.key)))).filter(Boolean);
+  const notice = url.searchParams.has('saved') ? '<p class="admin-notice" role="status">Changes saved.</p>' : '';
+  const messages = entries.map(entry => `<details data-quote data-status="${escape(entry.status)}">
+<summary><span class="quote-person"><strong>${escape(entry.product)}</strong><span>${escape(entry.Name)} · ${escape(entry.reference || '')}</span></span><span class="quote-meta"><time datetime="${escape(entry.created)}">${escape(entry.created.slice(0, 10))}</time><span class="quote-badge">${escape(entry.status)}</span></span></summary>
 <dl>${Object.entries(entry.fields).map(([key, val]) => `<dt>${escape(key)}</dt><dd>${escape(val)}</dd>`).join('')}</dl>
 <form action="/admin/quote-status" method="post"><input type="hidden" name="id" value="${escape(entry.id)}">
 <label class="field">Status${select('status', STATES.map(state => [state, state]), entry.status)}</label>
 <div class="actions"><button class="btn small">Save status</button><a class="btn outline small" href="mailto:${escape(encodeURIComponent(entry.fields.Email))}?subject=${encodeURIComponent('Aone Prints quote ' + entry.reference)}">Reply by email</a></div></form>
 </details>`).join('');
-  return adminPage('Manage Aone Prints', `${notice}
-<section><h2>Quote inbox</h2>${messages || '<p>No quote requests yet.</p>'}
-${page.truncated ? `<a href="/admin/?cursor=${encodeURIComponent(page.cursor)}">Older requests</a>` : ''}
-${url.searchParams.has('cursor') ? '<a href="/admin/">Newest requests</a>' : ''}</section>
-<section class="form"><h2>Product catalog</h2><form action="/admin/product/" method="get">
-<label class="field">Choose a product${select('id', Object.entries(PRODUCTS).map(([id, p]) => [id, p.title]))}</label>
+  const metrics = STATES.map(state => `<div><strong>${entries.filter(entry => entry.status === state).length}</strong><span>${escape(state)}</span></div>`).join('');
+  const productOptions = ['printing', 'home-decor'].map(section =>
+    `<optgroup label="${section === 'printing' ? 'Printing' : 'Home Décor'}">${Object.entries(PRODUCTS)
+      .filter(([, product]) => product.section === section)
+      .map(([id, product]) => `<option value="${id}">${escape(product.title)}</option>`).join('')}</optgroup>`).join('');
+  return adminPage('Admin dashboard', `${notice}
+<nav class="admin-nav" aria-label="Dashboard sections"><a href="#quotes">Quote inbox</a><a href="#products">Product catalog</a><a href="#whatsapp">WhatsApp</a></nav>
+<div class="dashboard-grid">
+<section id="quotes" class="admin-panel"><div class="admin-section-title"><h2>Quote inbox</h2><span>Up to 25 per page</span></div>
+<div class="quote-metrics" aria-label="Quote counts on this page">${metrics}</div>
+${entries.length ? `<div id="quote-filters" class="quote-filters" hidden><label class="field">Search this page<input id="quote-search" type="search" placeholder="Name, email, product or reference"></label>
+<label class="field">Status${select('filter', [['', 'All statuses'], ...STATES.map(state => [state, state])])}</label></div>` : ''}
+<div id="quote-list">${messages || '<p class="admin-empty">No quote requests yet.</p>'}</div>
+<p id="quote-no-matches" class="admin-empty" role="status" hidden>No matching requests on this page.</p>
+<div class="admin-pagination">${page.truncated ? `<a href="/admin/?cursor=${encodeURIComponent(page.cursor)}#quotes">Older requests</a>` : ''}
+${url.searchParams.has('cursor') ? '<a href="/admin/#quotes">Newest requests</a>' : ''}</div></section>
+<div class="dashboard-side">
+<section id="products" class="form admin-panel"><h2>Product catalog</h2><p>Edit a description or update a product photo.</p><form action="/admin/product/" method="get">
+<label class="field">Choose a product<select name="id" required><option value="">Select product</option>${productOptions}</select></label>
 <button class="btn">Edit product</button></form></section>
-<section class="form"><h2>WhatsApp</h2><p>Enter the full international number after the business confirms it. Clear the field to hide the button.</p>
-<form action="/admin/settings" method="post"><label class="field">WhatsApp number<input name="whatsapp" inputmode="tel" maxlength="24" value="${escape(settings?.whatsapp || '')}" placeholder="+91…"></label>
-<label><input style="width:auto;min-height:0" type="checkbox" name="confirmed" value="yes"${settings?.whatsapp ? ' checked' : ''}> The business confirmed this number</label>
-<div class="actions"><button class="btn">Save WhatsApp settings</button></div></form></section>`);
+<section id="whatsapp" class="form admin-panel"><div class="admin-section-title"><h2>WhatsApp</h2><span class="quote-badge ${settings?.whatsapp ? 'is-active' : ''}">${settings?.whatsapp ? 'Active' : 'Off'}</span></div>
+<form action="/admin/settings" method="post"><label class="field">WhatsApp number<input name="whatsapp" type="tel" maxlength="24" value="${escape(settings?.whatsapp || '')}" placeholder="+91…"></label>
+<label class="admin-check"><input type="checkbox" name="confirmed" value="yes"${settings?.whatsapp ? ' checked' : ''}> The business confirmed this number</label>
+<p class="admin-hint">Clear the number to hide the website button.</p>
+<button class="btn">Save WhatsApp settings</button></form></section></div></div>`);
 }
 
 async function adminProduct(bucket, id, saved) {
   if (!Object.hasOwn(PRODUCTS, id)) return html('Product not found', 404);
   const p = PRODUCTS[id];
   const [edit, photo] = await Promise.all([read(bucket, 'products/' + id), bucket.head('photos/' + id)]);
-  return adminPage(p.title, `<p><a href="/admin/">Back to admin</a> · <a href="/${p.section}/${id}/">View product</a></p>
-${saved ? '<p role="status">Changes saved.</p>' : ''}
+  return adminPage(p.title, `<p><a href="/admin/">Back to dashboard</a> · <a href="/${p.section}/${id}/">View product</a></p>
+${saved ? '<p class="admin-notice" role="status">Changes saved.</p>' : ''}
 <section class="form"><h2>Product description</h2><form method="post" action="/admin/description">
 <input name="id" type="hidden" value="${id}">
 <label class="field">Description<textarea name="description" required maxlength="600" rows="4">${escape(edit?.description || p.description)}</textarea></label>
