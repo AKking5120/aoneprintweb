@@ -224,9 +224,9 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const bucket = env.BUCKET;
-  if (['/admin/sign-in/', '/admin/verify/', '/admin/sign-out/'].includes(path)) return authRoute(request, url);
+  if (['/admin/sign-in/', '/admin/sign-out/'].includes(path)) return authRoute(request, url);
   if (path === '/admin' || path.startsWith('/admin/')) {
-    if (!await authorized(request)) return request.method === 'GET' ? adminRedirect(url) : html('Forbidden', 403);
+    if (!authorized(request)) return request.method === 'GET' ? adminRedirect(url) : html('Forbidden', 403);
     if (!bucket) return html('Storage unavailable', 503);
     if (request.method === 'POST') return adminMutation(request, env, url);
     if (request.method !== 'GET') return html('Method not allowed', 405);

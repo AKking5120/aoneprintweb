@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 
 export function configured() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY &&
-    process.env.AONE_STORAGE_SECRET && process.env.ADMIN_EMAIL);
+    process.env.AONE_STORAGE_SECRET);
 }
 
 export async function supabase(path, { method = 'GET', body, token } = {}) {

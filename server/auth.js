@@ -1,17 +1,26 @@
-import { configured, supabase } from './supabase.js';
+import { createHmac, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 
-const COOKIE = '__Host-aone-admin';
-const attrs = 'Path=/; HttpOnly; Secure; SameSite=Lax';
+const derive = promisify(scrypt);
+const cookieName = '__Host-aone-admin';
+const cookieAttributes = 'Path=/; HttpOnly; Secure; SameSite=Lax';
 const signIn = '/admin/sign-in/';
+const sessionSeconds = 3600;
+const attempts = new Map();
+const attemptWindow = 60_000;
 
-const markup = (form, message = '') => new Response(`<!doctype html>
-<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Admin sign in | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"></head>
+const loginForm = `<form method="post" action="${signIn}">
+<label class="field">Admin ID<input required name="id" maxlength="100" autocomplete="username" autocapitalize="none"></label>
+<label class="field">Password<input required name="password" type="password" maxlength="128" autocomplete="current-password"></label>
+<button class="btn">Sign in</button></form>`;
+
+function markup(form, message = '', status = 200) {
+  return new Response(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Admin sign in | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"></head>
 <body><main class="wrap section"><h1>Admin sign in</h1><div class="form">${message ? `<p role="status">${message}</p>` : ''}${form}</div><p><a href="/">Back to website</a></p></main></body></html>`,
-{ headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-
-const emailForm = `<form method="post" action="${signIn}"><label class="field">Owner email<input required name="email" type="email" autocomplete="email"></label><button class="btn">Send sign-in email</button></form>`;
-const verifyForm = `<form method="post" action="/admin/verify/"><label class="field">Sign-in link or six-digit email code<input required name="proof" autocomplete="one-time-code" maxlength="2200"></label><button class="btn">Verify</button></form><p><a href="${signIn}">Send a new sign-in email</a></p>`;
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
 
 function destination(url, path, cookie) {
   return new Response(null, { status: 303, headers: {
@@ -19,28 +28,40 @@ function destination(url, path, cookie) {
   } });
 }
 
-function ownerEmail() {
-  return process.env.ADMIN_EMAIL?.trim().toLowerCase();
+function credentials() {
+  const { ADMIN_ID: id, ADMIN_PASSWORD_HASH: hash, ADMIN_SESSION_SECRET: secret } = process.env;
+  return id && /^[a-f\d]{32}:[a-f\d]{128}$/i.test(hash || '') && /^[a-f\d]{64}$/i.test(secret || '')
+    ? { id, hash, secret } : null;
 }
 
-export async function authorized(request) {
+function signature(expiry, { id, hash, secret }) {
+  return createHmac('sha256', Buffer.from(secret, 'hex')).update(JSON.stringify([id, hash, expiry])).digest();
+}
+
+export function authorized(request) {
+  const config = credentials();
   const token = (request.headers.get('Cookie') || '').split(';').map(part => part.trim())
-    .find(part => part.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
-  if (!token || !configured()) return false;
-  const { ok, data } = await supabase('/auth/v1/user', { token });
-  return Boolean(ok && data.email_confirmed_at && data.email?.toLowerCase() === ownerEmail());
+    .find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+  if (!config || !/^\d{10}\.[a-f\d]{64}$/.test(token || '')) return false;
+  const [expiry, supplied] = token.split('.');
+  return Number(expiry) > Math.floor(Date.now() / 1000) &&
+    timingSafeEqual(Buffer.from(supplied, 'hex'), signature(expiry, config));
 }
 
-function extractProof(raw) {
-  if (/^\d{6}$/.test(raw)) return { email: ownerEmail(), token: raw, type: 'email' };
-  try {
-    const url = new URL(raw);
-    if (url.origin !== new URL(process.env.SUPABASE_URL).origin || url.pathname !== '/auth/v1/verify') return null;
-    const token = url.searchParams.get('token');
-    const type = url.searchParams.get('type');
-    if (token && ['magiclink', 'signup', 'email'].includes(type)) return { token_hash: token, type: 'email' };
-  } catch {}
-  return null;
+function allowAttempt(ip, now) {
+  if (attempts.size > 512) {
+    for (const [key, attempt] of attempts) {
+      if (attempt.expires <= now) attempts.delete(key);
+    }
+  }
+  let attempt = attempts.get(ip);
+  if (!attempt || attempt.expires <= now) {
+    if (!attempt && attempts.size >= 1024) return false;
+    attempt = { expires: now + attemptWindow, count: 0 };
+    attempts.set(ip, attempt);
+  }
+  attempt.count += 1;
+  return attempt.count <= 6;
 }
 
 export function adminRedirect(url) {
@@ -48,31 +69,32 @@ export function adminRedirect(url) {
 }
 
 export async function authRoute(request, url) {
-  if (!configured()) return markup('', 'Admin sign-in is temporarily unavailable.');
-  if (request.method === 'GET') {
-    if (url.pathname === signIn) return markup(emailForm);
-    return new Response('Method not allowed', { status: 405 });
+  const config = credentials();
+  if (request.method === 'GET' && url.pathname === signIn) {
+    if (authorized(request)) return destination(url, '/admin/');
+    return config ? markup(loginForm) : markup('', 'Admin sign-in is temporarily unavailable.', 503);
   }
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) {
     return new Response('Forbidden', { status: 403 });
   }
-  if (url.pathname === '/admin/sign-out/') return destination(url, signIn, `${COOKIE}=; ${attrs}; Max-Age=0`);
-  if (Number(request.headers.get('Content-Length')) > 5000) return new Response('Request too large', { status: 413 });
-  const form = new URLSearchParams(await request.text());
-  if (url.pathname === signIn) {
-    if (form.get('email')?.trim().toLowerCase() === ownerEmail()) {
-      const { ok } = await supabase('/auth/v1/otp', { method: 'POST', body: { email: ownerEmail(), create_user: true } });
-      if (!ok) return markup(emailForm, 'The sign-in email could not be sent. Please try again later.');
-    }
-    return markup(verifyForm, 'If this is the owner address, check your email. Copy the sign-in link or code into the field below.');
+  if (url.pathname === '/admin/sign-out/') {
+    return destination(url, signIn, `${cookieName}=; ${cookieAttributes}; Max-Age=0`);
   }
-  const body = extractProof(form.get('proof')?.trim() || '');
-  if (!body) return markup(verifyForm, 'Enter the sign-in link or code from the Supabase email.');
-  const { ok, data } = await supabase('/auth/v1/verify', { method: 'POST', body });
-  if (!ok || !data.access_token || !data.user?.email_confirmed_at ||
-      data.user.email?.toLowerCase() !== ownerEmail()) {
-    return markup(verifyForm, 'This sign-in link or code could not be verified. Request a new email.');
-  }
-  const maxAge = Math.min(3600, Number(data.expires_in) || 3600);
-  return destination(url, '/admin/', `${COOKIE}=${data.access_token}; ${attrs}; Max-Age=${maxAge}`);
+  if (!config) return markup('', 'Admin sign-in is temporarily unavailable.', 503);
+  if (Number(request.headers.get('Content-Length')) > 4096) return new Response('Request too large', { status: 413 });
+  const ip = request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  if (!allowAttempt(ip, Date.now())) return markup(loginForm, 'Too many attempts. Try again in a minute.', 429);
+  const body = await request.text();
+  if (body.length > 4096) return new Response('Request too large', { status: 413 });
+  const form = new URLSearchParams(body);
+  const password = form.get('password') || '';
+  if (password.length > 128) return markup(loginForm, 'Incorrect admin ID or password.', 401);
+  const [salt, expected] = config.hash.split(':');
+  const actual = await derive(password, Buffer.from(salt, 'hex'), 64);
+  const matches = timingSafeEqual(actual, Buffer.from(expected, 'hex'));
+  if (!matches || form.get('id') !== config.id) return markup(loginForm, 'Incorrect admin ID or password.', 401);
+  attempts.delete(ip);
+  const expiry = String(Math.floor(Date.now() / 1000) + sessionSeconds);
+  const token = expiry + '.' + signature(expiry, config).toString('hex');
+  return destination(url, '/admin/', `${cookieName}=${token}; ${cookieAttributes}; Max-Age=${sessionSeconds}`);
 }
