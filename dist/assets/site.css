@@ -98,3 +98,7 @@ input,select,textarea{border-radius:8px;border-color:#a5a497}.product-photo{bord
 @keyframes intro-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes hero-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes hero-image-arrive{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+.shop-map{margin-top:36px}
+.shop-map iframe{display:block;width:100%;height:clamp(300px,44vw,450px);border:1px solid var(--line);border-radius:var(--radius);background:#efeee7}
+@media(max-width:700px){.shop-map .section-head{display:flex;align-items:flex-start;flex-direction:column;gap:12px}}

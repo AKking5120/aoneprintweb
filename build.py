@@ -10,6 +10,8 @@ ORIGIN = os.getenv('AONE_SITE_URL', 'https://aoneprints.in')
 EMAIL = 'aoneprints1810@gmail.com'
 ADDRESS = 'B-17, Harsh Vihar, Tanki Road, Meethapur, Badarpur, New Delhi – 110044'
 MAP = 'https://www.google.com/maps/dir/?' + urlencode({'api': 1, 'destination': ADDRESS})
+MAP_LISTING = 'https://www.google.com/maps?cid=7055376464439663649'
+MAP_EMBED = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1753.1575592499507!2d77.32855683768122!3d28.50016546142216!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390ce7201e4d77d5%3A0x61e9bb836f93dc21!2sA-one%20Prints!5e0!3m2!1sen!2sin!4v1796200851973!5m2!1sen!2sin'
 HEADLINE = 'Printing & Home Décor in Badarpur, New Delhi.'
 TAGLINE = 'Complete Solution for Printing & Home Decor'
 LABELS = {'printing': 'Printing', 'home-decor': 'Home Décor'}
@@ -171,7 +173,11 @@ page('/contact/', 'Contact & Directions', 'Contact Mayank Roy or Gaurav Singh at
 <article><h2>Call or email</h2><p><strong>Mayank Roy</strong><br><a href="tel:+917808426784">+91 78084 26784</a></p>
 <p><strong>Gaurav Singh</strong><br><a href="tel:+919205977357">+91 92059 77357</a></p>
 <p><a href="mailto:{EMAIL}">{EMAIL}</a></p><p><a data-whatsapp hidden href="#">WhatsApp</a></p></article>
-</div></section>''')
+</div>
+<section class="shop-map" aria-labelledby="shop-map-title">
+<div class="section-head"><h2 id="shop-map-title">Find us on Google Maps</h2>{button('View listing & photos', MAP_LISTING, 'outline')}</div>
+<iframe title="Google Maps location for A-one Prints" src="{e(MAP_EMBED, quote=True)}" width="600" height="450" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</section></section>''')
 
 faq_items = [
     ('How do I request a quote?', 'Choose a product from the <a href="/printing/">printing catalog</a> or <a href="/home-decor/">décor catalog</a> and select Request a Quote. Fill in the project details and send your request through the site or open a prefilled email draft.'),
