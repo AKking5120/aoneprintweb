@@ -33,11 +33,14 @@ def brand():
 def page(path, title, description, content):
     nav = ''.join(f'<a href="{url}"{" aria-current=page" if path == url else ""}>{name}</a>' for url, name in [
         ('/', 'Home'), ('/printing/', 'Printing'), ('/home-decor/', 'Home Décor'), ('/contact/', 'Contact'), ('/faq/', 'FAQ')])
+    intro_script = ''
+    if path == '/':
+        intro_script = '<script>if (matchMedia("(prefers-reduced-motion: no-preference)").matches) { try { if (!sessionStorage.getItem("aone-intro")) { sessionStorage.setItem("aone-intro", "seen"); document.documentElement.classList.add("play-intro"); } } catch {} }</script>'
     html = f'''<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} | Aone Prints</title><meta name="description" content="{e(description, quote=True)}"><meta name="theme-color" content="#181816">
 <link rel="canonical" href="{e(ORIGIN + path)}"><link rel="stylesheet" href="/assets/site.css">
-<script defer src="/assets/config.js"></script><script defer src="/assets/site.js"></script></head>
+{intro_script}<script defer src="/assets/config.js"></script><script defer src="/assets/site.js"></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site-head"><div class="wrap head-inner">{brand()}
 <nav class="nav" aria-label="Main">{nav}</nav>{button('Request a Quote', '/quote/', 'small')}</div></header>
 <main id="main">{content}</main>
@@ -58,7 +61,8 @@ for line in Path('catalog.txt').read_text().splitlines():
         groups[category].append((title, desc, ' '.join(aliases)))
 
 page('/', HEADLINE, 'Explore printing, signage, business stationery, wall panels and more from Aone Prints in Meethapur, Badarpur. Request a quote for your project.', f'''
-<section class="hero"><div class="wrap hero-grid"><div>
+<div class="brand-intro" aria-hidden="true"><div class="intro-lockup"><span class="mark">A1</span><span>Aone Prints</span><span class="intro-line"></span></div></div>
+<section class="hero"><div class="wrap hero-grid"><div class="hero-copy">
 <div class="eyebrow">Aone Prints · Badarpur</div>
 <h1>Printing &amp; Home Décor <span>in Badarpur, New Delhi.</span></h1><p>{e(TAGLINE)}</p>
 <div class="actions">{button('Explore Printing', '/printing/')}{button('Explore Home Décor', '/home-decor/', 'outline')}</div>
@@ -66,12 +70,12 @@ page('/', HEADLINE, 'Explore printing, signage, business stationery, wall panels
 <div class="hero-art"><img src="/assets/studio.webp" width="1200" height="800" fetchpriority="high" alt="Illustrative studio still life of yellow print materials and textured wall finishes"></div>
 </div></section>
 <div class="location"><div class="wrap"><div><span>Visit the shop</span><strong>{e(ADDRESS)}</strong></div>{directions()}</div></div>
-<section class="wrap section catalog-home"><header class="section-head"><div><h2>Explore our catalog</h2></div><p>Find a product and request a quote for your project.</p></header>
+<section class="wrap section catalog-home"><header class="section-head" data-reveal><div><h2>Explore our catalog</h2></div><p>Find a product and request a quote for your project.</p></header>
 <div class="collection">
-<article><div class="collection-image"><img src="/assets/demos/visiting-cards.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Printing</h3><p>Banners, shop signage, business stationery, marketing materials, wedding invitations and personalised prints.</p>{button('Browse Printing', '/printing/', 'dark')}</div></article>
-<article><div class="collection-image"><img src="/assets/demos/wpc-fluted-panels.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Interior &amp; Exterior Décor</h3><p>Wall panels, decorative finishes, wallpapers, flooring and roofing.</p>{button('Browse Home Décor', '/home-decor/', 'dark')}</div></article>
+<article data-reveal><div class="collection-image"><img src="/assets/demos/visiting-cards.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Printing</h3><p>Banners, shop signage, business stationery, marketing materials, wedding invitations and personalised prints.</p>{button('Browse Printing', '/printing/', 'dark')}</div></article>
+<article data-reveal><div class="collection-image"><img src="/assets/demos/wpc-fluted-panels.webp" width="500" height="500" loading="lazy" alt=""><span>Demo image</span></div><div class="collection-copy"><h3>Interior &amp; Exterior Décor</h3><p>Wall panels, decorative finishes, wallpapers, flooring and roofing.</p>{button('Browse Home Décor', '/home-decor/', 'dark')}</div></article>
 </div></section>
-<section class="callout"><div class="wrap"><div><h2>Have a project in mind?</h2><p>Tell us what you need and share your project details.</p></div>{button('Request a Quote', '/quote/', 'dark')}</div></section>
+<section class="callout"><div class="wrap" data-reveal><div><h2>Have a project in mind?</h2><p>Tell us what you need and share your project details.</p></div>{button('Request a Quote', '/quote/', 'dark')}</div></section>
 ''')
 
 def breadcrumb(section=None, label=None):
