@@ -34,7 +34,7 @@ def brand():
 
 def page(path, title, description, content):
     nav = ''.join(f'<a href="{url}"{" aria-current=page" if path == url else ""}>{name}</a>' for url, name in [
-        ('/', 'Home'), ('/printing/', 'Printing'), ('/home-decor/', 'Home Décor'), ('/contact/', 'Contact'), ('/faq/', 'FAQ')])
+        ('/', 'Home'), ('/printing/', 'Printing'), ('/home-decor/', 'Home Décor'), ('/contact/', 'Contact'), ('/faq/', 'FAQ'), ('/track/', 'Track Order')])
     intro_script = ''
     if path == '/':
         intro_script = '<script>if (matchMedia("(prefers-reduced-motion: no-preference)").matches) { try { if (!sessionStorage.getItem("aone-intro")) { sessionStorage.setItem("aone-intro", "seen"); document.documentElement.classList.add("play-intro"); } } catch {} }</script>'
@@ -47,7 +47,7 @@ def page(path, title, description, content):
 <nav class="nav" aria-label="Main">{nav}</nav>{button('Request a Quote', '/quote/', 'small')}</div></header>
 <main id="main">{content}</main>
 <footer class="footer"><div class="wrap footer-inner"><div>{brand()}<p>{e(TAGLINE)}</p><p>Meethapur, Badarpur, New Delhi</p></div>
-<div class="footer-links"><a href="mailto:{EMAIL}">Email us</a><a href="/contact/">Contact</a><a href="/faq/">FAQ</a><a href="/terms/">Terms &amp; Conditions</a>{directions()}<a href="#" data-whatsapp hidden>WhatsApp</a></div></div></footer></body></html>'''
+<div class="footer-links"><a href="mailto:{EMAIL}">Email us</a><a href="/contact/">Contact</a><a href="/faq/">FAQ</a><a href="/track/">Track Order</a><a href="/terms/">Terms &amp; Conditions</a>{directions()}<a href="#" data-whatsapp hidden>WhatsApp</a></div></div></footer></body></html>'''
     output = ROOT / path.strip('/') / 'index.html'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding='utf-8')
@@ -126,7 +126,7 @@ for section, names in [('printing', list(groups)[:5]), ('home-decor', list(group
 <h1 class="page-title">{e(heading)}</h1><p>{e(desc)}</p>
 <div class="toolbar"><label>Search products<input type="search" id="catalog-search" placeholder="Search {LABELS[section].lower()}"></label>
 <label>Category<select id="category-filter"><option value="">All categories</option>{categories}</select></label></div>
-<output id="results" aria-live="polite"></output></section><div class="wrap section" style="padding-top:0">{"".join(sections)}</div>''')
+<output id="results" aria-live="polite"></output></section><div class="wrap section" style="padding-top:0"><!--catalog-start-->{"".join(sections)}<!--catalog-end--></div>''')
 
 def field(name, markup):
     return f'<label class="field">{e(name)}{markup}</label>'
@@ -170,8 +170,8 @@ page('/contact/', 'Contact & Directions', 'Contact Mayank Roy or Gaurav Singh at
 <section class="wrap section">{breadcrumb(label='Contact')}<h1>Contact Aone Prints</h1>
 <div class="contact-grid">
 <article><h2>Visit the shop</h2><address>{e(ADDRESS)}</address>{button('Get directions', MAP)}</article>
-<article><h2>Call or email</h2><p><strong>Mayank Roy</strong><br><a href="tel:+917808426784">+91 78084 26784</a></p>
-<p><strong>Gaurav Singh</strong><br><a href="tel:+919205977357">+91 92059 77357</a></p>
+<article><h2>Call or email</h2><p><strong>Mayank Roy</strong><br><a href="tel:+917808426784">+91 78084 26784</a> · <a href="https://wa.me/917808426784">WhatsApp Mayank</a></p>
+<p><strong>Gaurav Singh</strong><br><a href="tel:+919205977357">+91 92059 77357</a> · <a href="https://wa.me/919205977357">WhatsApp Gaurav</a></p>
 <p><a href="mailto:{EMAIL}">{EMAIL}</a></p><p><a data-whatsapp hidden href="#">WhatsApp</a></p></article>
 </div>
 <section class="shop-map" aria-labelledby="shop-map-title">

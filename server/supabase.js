@@ -48,5 +48,13 @@ export const bucket = {
     const items = keys.slice(0, limit);
     return { objects: items.map(key => ({ key })), truncated: keys.length > limit, cursor: items.at(-1) };
   },
-  catalog: () => rpc('catalog', '')
+  catalog: () => rpc('catalog', ''),
+  async commit(key, revision, value, scope, actor, files = []) {
+    const { ok, data } = await supabase('/rest/v1/rpc/aoneprint_workflow', { method: 'POST', body: {
+      storage_secret: process.env.AONE_STORAGE_SECRET, record_key: key, expected_revision: revision,
+      next_value: value, operation_scope: scope, actor_id: actor, files
+    } });
+    if (!ok) throw new Error('Workflow storage operation failed');
+    return data === true;
+  }
 };

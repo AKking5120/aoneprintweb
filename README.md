@@ -19,3 +19,13 @@ The website is served by a Vercel Node.js function. The admin panel uses ID and 
 - Regenerate catalog pages and the sitemap with `python3 build.py` after editing the catalog. Set `AONE_SITE_URL` if the production domain changes.
 
 The quote form offers a prefilled email option in addition to the website inbox.
+
+## Quote and order operations
+
+1. Apply `supabase/migrations/202612030001_aoneprint_workflow.sql` after the existing storage migration and configuration. This adds transactional workflow updates and keeps the old quote inbox data in place.
+2. Keep the Vercel variables in `.env.example` configured. Set an owner password distinct from staff passwords. Keep `ADMIN_SESSION_SECRET` stable because customer links depend on it. Rotate it if compromised and reissue private links.
+3. Sign in as owner at `/admin/`, then open **Quote & order operations**. Create individual staff accounts in **Manage staff**, assign minimum permissions, and give each person their sign-in URL `/admin/work/login/` and their password through a separate secure channel.
+4. Create an enquiry, prepare a quote, and mark it sent. Share the exact version link with the customer. For counter and phone orders, use **Create order manually** and record the customer's approval. The order page supports manual payments, proof review, dispatch or pickup, receipts, and a private tracking link.
+5. **Business settings** lets the owner enable taxes on quotes, enter default pickup instructions and edit WhatsApp templates. The current payment and WhatsApp flows are manual. Gateway payments, GST invoices and automated messages require business configuration and integration work.
+
+Run `npm ci && npm test` for the application and migrations integration test. It uses an isolated PostgreSQL instance, creates sample data there, and leaves the production database untouched.

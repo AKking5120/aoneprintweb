@@ -12,7 +12,7 @@ const attemptWindow = 60_000;
 const loginForm = `<form method="post" action="${signIn}">
 <label class="field">Admin ID<input required name="id" maxlength="100" autocomplete="username" autocapitalize="none"></label>
 <label class="field">Password<input required name="password" type="password" maxlength="128" autocomplete="current-password"></label>
-<button class="btn">Sign in</button></form>`;
+<button class="btn">Sign in</button></form><p><a href="/admin/work/login/">Staff sign in</a></p>`;
 
 function markup(form, message = '', status = 200) {
   return new Response(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
