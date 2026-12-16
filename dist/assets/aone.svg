@@ -1,24 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1824 1380" role="img" aria-label="A-One Prints — Interior &amp; Exterior Decor">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="65 25 1340 1018" role="img" aria-label="A-One Prints — Interior &amp; Exterior Decor">
   <defs>
-    <linearGradient id="rainbow">
-      <stop stop-color="#e51d22"/><stop offset=".25" stop-color="#ce8019"/><stop offset=".46" stop-color="#b3ef09"/><stop offset="1" stop-color="#08f637"/>
+    <linearGradient id="blue" x2=".78" y2=".45">
+      <stop stop-color="#063cbc"/><stop offset=".45" stop-color="#02ffff"/><stop offset=".53" stop-color="#cfffff"/><stop offset=".58" stop-color="#05eeff"/><stop offset=".78" stop-color="#009bff"/><stop offset="1" stop-color="#001155"/>
     </linearGradient>
-    <linearGradient id="gold"><stop stop-color="#f18116"/><stop offset=".72" stop-color="#eab312"/><stop offset="1" stop-color="#e6ea06"/></linearGradient>
+    <linearGradient id="purple" x1=".35" x2=".78" y2=".77">
+      <stop stop-color="#030c37"/><stop offset=".32" stop-color="#6012bf"/><stop offset=".53" stop-color="#f713ff"/><stop offset=".72" stop-color="#290042"/><stop offset=".94" stop-color="#ae13ff"/><stop offset="1" stop-color="#370361"/>
+    </linearGradient>
+    <linearGradient id="cross" x2=".95" y2=".16">
+      <stop stop-color="#39ffff"/><stop offset=".22" stop-color="#00baff"/><stop offset=".43" stop-color="#001545"/><stop offset=".66" stop-color="#6802ac"/><stop offset=".94" stop-color="#ff67ff"/><stop offset="1" stop-color="#9b00da"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".42" x2=".57" y2=".68">
+      <stop stop-color="#ff8200"/><stop offset=".54" stop-color="#fff500"/><stop offset=".7" stop-color="#fffeb3"/><stop offset=".85" stop-color="#ffca00"/><stop offset="1" stop-color="#fd5800"/>
+    </linearGradient>
+    <linearGradient id="neon" x2=".9" y2=".38">
+      <stop stop-color="cyan"/><stop offset=".36" stop-color="#0082f8"/><stop offset=".55" stop-color="#65faff"/><stop offset=".78" stop-color="#7132ff"/><stop offset="1" stop-color="#f525cc"/>
+    </linearGradient>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#f9f9ff"/><stop offset="1" stop-color="#93919e"/>
+    </linearGradient>
+    <path id="arrow" d="M338 353C-220 555 387 664 1021 315L1037 401 1140 186 892 249 975 267C628 569 -85 530 338 353Z"/>
   </defs>
-  <path fill="url(#rainbow)" d="M810 625L888 882H1070Q1090 882 1110 879H1778Q1794 875 1780 863L1100 864 1008 574Z"/>
-  <path fill="url(#gold)" d="M0 663Q192 633 372 606L340 668Z"/>
-  <path fill="url(#rainbow)" d="M242 882L461 134Q500 2 568 2L758 0Q828 0 856 106L970 466 778 528Q699 215 660 195Q636 189 445 882Z"/>
-  <path fill="url(#gold)" d="M506 664L530 579Q995 493 1204 351L1134 279 1491 172 1348 544 1292 448Q960 645 506 664Z"/>
-  <path fill="#ee351e" d="M1061 693h31v6h-31z"/>
-  <g fill="url(#rainbow)">
-    <path fill-rule="evenodd" d="M1232 571C1388 571 1390 837 1226 837C1070 837 1067 571 1232 571ZM1232 598C1148 598 1146 810 1230 810C1310 810 1310 598 1232 598Z"/>
-    <path d="M1367 579Q1430 569 1443 584L1540 732Q1545 609 1534 603L1520 595Q1514 570 1584 579Q1592 596 1576 601Q1565 601 1566 634V814Q1566 843 1533 831L1415 645V790Q1415 803 1434 811L1435 827Q1412 838 1370 828Q1364 814 1380 807Q1390 802 1390 769L1389 626Q1390 605 1366 596Z"/>
-    <path d="M1596 580Q1601 574 1756 577Q1778 577 1769 627C1737 640 1765 592 1675 603Q1662 605 1666 680L1714 679C1733 678 1724 661 1746 669Q1756 688 1747 718C1726 724 1739 706 1704 708H1666V777Q1666 807 1691 805C1773 813 1746 762 1782 775Q1783 826 1766 831Q1593 837 1595 825V813L1610 801V605L1595 596Z"/>
+  <g style="filter:drop-shadow(0px 8px 9px #170638aa)">
+    <path fill="url(#purple)" stroke="#a134ff" stroke-width="6" d="M500 171L654 675H849L649 147Q591 47 500 171Z"/>
+    <path fill="#00187c" d="M134 818Q223 773 352 761L535 237 280 514Z"/>
+    <path fill="url(#blue)" stroke="#02eaff" stroke-width="4" d="M137 812L396 222C472 34 614 65 649 147Q598 96 554 199L381 555Z"/>
+    <path fill="url(#cross)" stroke="#acbaff" stroke-width="3" d="M137 812C215 676 341 643 398 526L760 439 843 666C635 433 312 566 137 812Z"/>
+    <use href="#arrow" y="15" fill="#ac3700"/>
+    <use href="#arrow" fill="url(#gold)" stroke="#fff181" stroke-width="4"/>
+    <g fill="url(#neon)" stroke="#bcafff" stroke-width="3">
+      <path fill-rule="evenodd" d="M921 447C1053 447 1032 636 910 636C777 636 802 447 921 447ZM922 462C866 462 845 622 908 622C963 622 985 462 922 462Z"/>
+      <path d="M1002 450H1053Q1070 450 1084 469L1153 560 1157 479Q1157 455 1134 450H1195Q1179 455 1179 481L1171 632H1147L1050 501 1044 604Q1044 626 1063 632H1003Q1021 625 1022 604L1031 482Q1032 454 1002 450Z"/>
+      <path d="M1200 450H1344L1335 498Q1330 466 1298 466H1260L1254 525H1278Q1300 525 1312 500L1306 566Q1302 541 1275 541H1253L1247 612H1282Q1316 612 1350 565L1333 632H1185Q1205 625 1206 603L1217 478Q1219 457 1200 450Z"/>
+      <path d="M859 658H1335L1328 673H864Z"/>
+    </g>
+    <g fill="url(#silver)" stroke="#fff" stroke-width="3" style="filter:drop-shadow(0px 3px 5px #230941)">
+      <path d="M658 904Q629 885 744 723L775 714 720 795C850 764 869 664 715 715Q644 739 670 768C581 713 891 634 841 740Q814 793 713 810Z"/>
+      <text x="820" y="827" textLength="494" lengthAdjust="spacingAndGlyphs" font-family="Georgia,serif" font-size="158" font-weight="bold" font-style="italic" transform="translate(170 0) skewX(-12)">RINTS</text>
+    </g>
+    <path fill="#ea14ef" stroke="#7e009d" stroke-width="5" d="M697 901Q937 800 1271 878Q979 833 697 901Z"/>
+    <g fill="#ffc334" stroke="#763500" stroke-width="2" paint-order="stroke">
+      <path d="M160 950L338 946V954ZM1290 950L1112 946V954Z"/>
+      <text x="353" y="966" textLength="741" lengthAdjust="spacingAndGlyphs" font-family="Georgia,serif" font-style="italic" font-size="67">Interior &amp; Exterior Decor</text>
+    </g>
   </g>
-  <g fill="#1d1b18">
-    <path fill-rule="evenodd" d="M913 937C1290 801 1202 1194 946 1159L830 1366Q794 1389 832 1306L920 1153Q858 1110 961 1079L1029 969Q973 971 883 1013Q867 1018 913 937ZM1042 969Q1050 978 992 1074L1020 1071Q1042 1077 985 1086L972 1109C1154 1129 1217 961 1042 969Z"/>
-    <path d="M1155 1150L1174 1123C1128 1105 1245 994 1206 1062L1264 1054Q1282 1053 1278 1088C1276 1099 1210 1170 1240 1176Q1253 1182 1291 1147C1297 1103 1344 1041 1372 1058C1398 1073 1310 1140 1323 1171Q1341 1200 1395 1150C1400 1124 1436 1055 1466 1071C1493 1085 1422 1132 1426 1157Q1429 1167 1440 1150C1471 1110 1541 1039 1551 1057Q1565 1088 1549 1102C1472 1200 1516 1200 1588 1121L1618 1074Q1592 1072 1576 1078Q1586 1014 1652 1021Q1678 969 1706 980Q1715 984 1684 1022L1707 1025 1675 1078 1645 1075C1556 1227 1644 1194 1685 1138L1758 1054Q1766 1015 1792 1029C1786 1066 1843 1111 1743 1185Q1772 1195 1824 1146V1163C1752 1240 1680 1252 1678 1165C1586 1275 1545 1244 1583 1146C1482 1281 1433 1230 1509 1112C1443 1170 1409 1279 1394 1171Q1299 1286 1290 1166C1194 1287 1168 1183 1239 1102L1196 1111Q1181 1147 1155 1166ZM1699 1146Q1719 1148 1730 1175Q1773 1155 1757 1082Z" fill-rule="evenodd"/>
-    <ellipse cx="1390" cy="1012" rx="19" ry="30" transform="rotate(32 1390 1012)"/>
-  </g>
-  <text x="880" y="1350" font-family="Times New Roman,serif" font-style="italic" font-size="139" fill="#ef1823" textLength="925" lengthAdjust="spacingAndGlyphs">Interior &amp; Exterior Decor</text>
 </svg>

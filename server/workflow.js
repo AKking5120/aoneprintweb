@@ -65,7 +65,7 @@ async function staffLogin(request,bucket) {
 }
 
 const fileAccept = 'application/pdf,image/jpeg,image/png,image/webp';
-async function attachment(file) {
+export async function attachment(file) {
   if (!(file instanceof File) || !file.size) return null;
   check(file.size <= 1024*1024 && fileAccept.split(',').includes(file.type),'Upload a PDF, JPEG, PNG or WebP up to 1 MB.');
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -91,7 +91,7 @@ ${row('Product',`<select name="item-product" required>${choices}</select>`)}
 <div data-extra>${row('Product-specific details',input('item-extra','','maxlength="250"'))}</div>
 ${row('Artwork (optional, up to 1 MB)',`<input type="file" name="item-artwork" accept="${fileAccept}">`)}
 <button type="button" class="btn outline small" data-remove hidden>Remove item</button></fieldset>`;
-  return form(panel('Your details',`<div class="fields">${row('Customer name',input('name','','required maxlength="120" autocomplete="name"'))}${row('Mobile number',input('phone','','type="tel" required maxlength="22" autocomplete="tel"'))}${row('Email (optional)',input('email','','type="email" maxlength="254" autocomplete="email"'))}${row('Preferred contact',select('contact',['WhatsApp','Phone','Email']))}${staff?row('Enquiry source',select('source',sources.slice(1))):''}</div>`) +
+  return form(panel('Your details',`<div class="fields">${row('Customer name',input('name','','required maxlength="120" autocomplete="name"'))}${row('Mobile number',input('phone','','type="tel" required maxlength="22" autocomplete="tel"'))}${row('Email (optional)',input('email','','type="email" maxlength="254" autocomplete="email"'))}${row('Preferred contact',select('contact',['WhatsApp','Phone','Email']))}${staff?row('Enquiry source',select('source',sources.slice(1),'WhatsApp')):''}</div>`) +
     panel('Items',`<div id="work-items">${item}</div><template id="work-item-template">${item}</template><button class="btn outline" type="button" id="add-work-item" hidden>Add another item</button>`) +
     panel('Fulfilment',`${row('Pickup or delivery',select('fulfilment',['Shop pickup','Delivery request']))}<div data-delivery>${row('Delivery address',area('delivery'))}</div>${row('Notes (optional)',area('notes'))}<p><label><input type="checkbox" name="art-help" class="work-check"> I need help with artwork</label></p>`) +
     action(staff?'Save enquiry':'Send quote request'),'',true);
@@ -166,7 +166,7 @@ const transitions = {
   Confirmed:['Artwork Approval','In Production'], 'Artwork Approval':['In Production'],
   'In Production':['Ready for Pickup','Out for Delivery'], 'Ready for Pickup':['Completed'], 'Out for Delivery':['Completed']
 };
-function nextStatuses(order) {
+export function nextStatuses(order) {
   if (['Completed','Cancelled'].includes(order.status)) return [];
   if (order.status==='On Hold') return [order.resume,'Cancelled'];
   return [...(transitions[order.status]||[]).filter(s=>s==='Artwork Approval'?order.proofs.length>0:
@@ -209,6 +209,11 @@ async function updateRecord(request,bucket,record,staff) {
   const data=await request.formData(), act=field(data,'action');
   const order=record.order, q=record.quotes.at(-1);
   let scope, detail='', files=[];
+  if (act==='Change status') {
+    check(field(data,'status'),'Choose a new status.');
+    check(order && String(record.revision)===field(data,'revision'),'Reload this order.',409);
+    for (const [name,key] of Object.entries({due:'due',dispatch:'dispatch',assignee:'assignee',tracking:'tracking',pickup:'pickup',internal:'notes'})) data.set(name,order[key]||'');
+  }
   if (act==='Save quote draft') {
     scope='quotes'; check(!order,'Order has already been created.',409);
     const settings=await read(bucket,'workflow-settings');
@@ -225,7 +230,7 @@ async function updateRecord(request,bucket,record,staff) {
     check(q?.id===field(data,'version') && ['Draft','Sent'].includes(q.status) && q.expiry>=today(),'Choose the current valid quote.');
     detail=field(data,'approval'); check(detail,'Record how the customer approved.');
     q.status='Accepted'; newOrder(record,q,detail).pickup=(await read(bucket,'workflow-settings'))?.pickup||'';
-  } else if (act==='Save production update') {
+  } else if (act==='Save production update'||act==='Change status') {
     scope='orders'; check(order,'Order does not exist.',404);
     const status=field(data,'status'), reason=field(data,'reason'), due=field(data,'due'), dispatch=field(data,'dispatch');
     check(date(due) && (!dispatch || date(dispatch)),'Enter valid dates.');
@@ -257,7 +262,7 @@ async function updateRecord(request,bucket,record,staff) {
   check(permitted(staff,scope),'Permission denied.',403);
   history(record,staff.id,act,detail);
   check(await bucket.commit('work/'+record.id,record.revision,record,scope,staff.id,files),'This record changed. Reload and try again.',409);
-  return redirect(prefix+record.id+'/');
+  return redirect(act==='Change status'?'/admin/?tab=online&saved=1':prefix+record.id+'/');
 }
 
 async function privateView(request,bucket,parts) {
@@ -327,7 +332,7 @@ async function download(bucket,id,fileId) {
     'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16))}});
 }
 
-async function all(bucket,prefix) {
+export async function all(bucket,prefix) {
   const out=[];
   let cursor;
   do {
@@ -424,14 +429,15 @@ async function setup(request,bucket,staff,areaName,url) {
         const existingId=field(data,'product');
         const catalog=productsFrom(await bucket.catalog());
         const title=field(data,'title',120), category=field(data,'category',90);
-        const id=existingId || title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);
-        check(/^[a-z0-9-]{1,90}$/.test(id) && (existingId?Object.hasOwn(catalog,id):!Object.hasOwn(catalog,id)),'Choose a valid and unique product.');
+        const id=existingId || field(data,'slug') || title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);
+        check(/^[a-z0-9-]{1,90}$/.test(id) && !['new','constructor'].includes(id) && (existingId?Object.hasOwn(catalog,id):!Object.hasOwn(catalog,id)),'Choose a valid and unique product.');
         const section=catalog[id]?.section || field(data,'section');
         key='products/'+id;
-        value={title,category,section,description:field(data,'description',600),visibility:field(data,'visibility'),
+        value={title,category,section,position:field(data,'position')?Number(field(data,'position')):null,
+          longDescription:field(data,'longDescription',1200),replaceDemo:data.has('replaceDemo'),description:field(data,'description',600),visibility:field(data,'visibility'),
           starting:field(data,'starting')?paise(field(data,'starting')):null,rawCard:data.has('raw-card'),
           quoteQuestion:field(data,'quote-question',90),quoteRequired:data.has('quote-required')};
-        check(title && category && value.description && ['printing','home-decor'].includes(section)
+        check((value.position===null||Number.isInteger(value.position)&&value.position>=0&&value.position<=9999) && title && category && value.description && ['printing','home-decor'].includes(section)
           && ['Draft','Published','Archived'].includes(value.visibility) && (!value.quoteRequired||value.quoteQuestion),'Check product details.');
         const photo=await attachment(data.get('photo'));
         check(!photo || photo.mime.startsWith('image/'),'Use a JPEG, PNG or WebP product photo.');
@@ -463,14 +469,18 @@ ${row(a.id?'New password (optional)':'Password',input('password','','type="passw
     const editor=product||id==='new'?form(input('product',product?id:'','type="hidden"')+
       `<div class="fields">${row('Product title',input('title',product?.title,'required maxlength="120"'))}${row('Category',input('category',product?.category,'required maxlength="90"'))}
 ${product?'':row('Catalog',select('section',['printing','home-decor']))}
-${row('Visibility',select('visibility',['Draft','Published','Archived'],product?.visibility||'Draft'))}
+${row('Visibility',select('visibility',['Draft','Published','Archived'],product?.visibility||(product?'Published':'Draft')))}
 ${row('Starting price INR (optional)',input('starting',product?.starting==null?'':product.starting/100,'type="number" min="0" step=".01"'))}</div>`+
-      row('Description',area('description',product?.description))+row('Optional extra quote question',input('quote-question',product?.quoteQuestion,'maxlength="90"'))+
+      row('URL slug',input('slug',product?id:'',product?'readonly':'placeholder="Generated from title" pattern="[a-z0-9\\-]{1,90}"'))+
+      row('Display order',input('position',product?.position??'','type="number" min="0" max="9999"'))+
+      row('Description',area('description',product?.description))+
+      row('Detailed description',area('longDescription',product?.longDescription))+
+      `<label><input class="work-check" type="checkbox" name="replaceDemo" ${product?.replaceDemo?'checked':''}> Hide demo photo and show only custom images</label>`+row('Optional extra quote question',input('quote-question',product?.quoteQuestion,'maxlength="90"'))+
       `<p><label><input class="work-check" type="checkbox" name="quote-required" ${product?.quoteRequired?'checked':''}> Require an answer to this question</label></p>
 <p><label><input class="work-check" type="checkbox" name="raw-card" ${product?.rawCard?'checked':''}> Raw card price (printing and packing extra)</label></p>
 ${hasPhoto?`<p><img src="${prefix}catalog-photo/${id}/" alt="" width="160"><label><input class="work-check" type="checkbox" name="delete-photo"> Remove current photo</label></p>`:''}`+
       row('Product photo (JPEG, PNG or WebP, up to 1 MB)',`<input type="file" name="photo" accept="image/jpeg,image/png,image/webp">`)+action('Save product'),'',true):'';
-    return page('Catalog settings',saved+panel('Products',`<p><a class="btn" href="?product=new">Add product</a></p><form method="get">${row('Choose a product',`<select name="product">${Object.entries(products).map(([key,p])=>option(key,p.title,key===id)).join('')}</select>`)}<button class="btn">Open product</button></form>`)+
+    return page('Shop products',saved+panel('Products',`<p><a class="btn" href="?product=new">Add product</a></p><form method="get">${row('Choose a product',`<select name="product">${Object.entries(products).map(([key,p])=>option(key,p.title,key===id)).join('')}</select>`)}<button class="btn">Open product</button></form>`)+
     (editor?panel(product?.title||'New product',editor):''),true);
   }
   const settings=await read(bucket,'workflow-settings');

@@ -56,3 +56,6 @@ for (const anchor of document.querySelectorAll('[data-wa-customer]')) {
   };
   message.addEventListener('input', update);
 }
+if(['/quote/','/track/'].includes(location.pathname)){
+  fetch('/api/metrics',{method:'POST',body:JSON.stringify({path:location.pathname}),headers:{'Content-Type':'application/json'}}).catch(()=>{});
+}

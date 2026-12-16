@@ -29,3 +29,13 @@ The quote form offers a prefilled email option in addition to the website inbox.
 5. **Business settings** lets the owner enable taxes on quotes, enter default pickup instructions and edit WhatsApp templates. The current payment and WhatsApp flows are manual. Gateway payments, GST invoices and automated messages require business configuration and integration work.
 
 Run `npm ci && npm test` for the application and migrations integration test. It uses an isolated PostgreSQL instance, creates sample data there, and leaves the production database untouched.
+
+## Owner dashboard
+
+Apply `supabase/migrations/202612160001_dashboard.sql` after the storage and workflow migrations. It adds private counters and an authenticated RPC. Statistics start as visitors use the updated website. No historical values are imported. Page views exclude private links. Search metrics use the entered text after a pause and the first matching catalog title. Avoid personal information in search fields.
+
+Open `/admin/` with the owner login. Online orders are website-originated enquiries with an approved quote. The payment column uses recorded payments. No cart checkout or Razorpay connection is enabled. Pending enquiries include new requests. Delete archives unquoted enquiries from the active tables and retains workflow history. Use Hide to unpublish a product and Publish to restore it.
+
+Services are printing catalog items. Shop products also includes décor. The editor supports a custom slug at creation, display order, draft/published/archived visibility, detailed text, demo suppression and photos. Set calculator rates per product to display an estimate on that product page. Reset removes these rates. Estimates do not change accepted quotes.
+
+Home Gallery, Design Templates and Settings support HTTPS photo links and JPEG, PNG or WebP uploads up to 1 MB in Supabase. For optional Cloudinary uploads set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET on the server and select the Cloudinary checkbox when uploading. Removing external links from the website leaves the provider copy intact. Keep all keys out of browser code. Settings updates public catalog content. Order defaults and staff accounts remain under the separate operations controls.

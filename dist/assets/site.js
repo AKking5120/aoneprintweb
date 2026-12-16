@@ -80,7 +80,7 @@ if (form) {
 const whatsapp = window.aoneConfig?.whatsappNumber;
 if (/^[1-9]\d{7,14}$/.test(whatsapp || '')) {
   for (const link of document.querySelectorAll('[data-whatsapp]')) {
-    link.href = `https://wa.me/${whatsapp}`;
+    link.href = `https://wa.me/${whatsapp}` + (window.aoneConfig.message ? "?text="+encodeURIComponent(window.aoneConfig.message) : "");
     link.hidden = false;
   }
 }
@@ -111,4 +111,41 @@ if (motion?.matches && 'IntersectionObserver' in window) {
       observer.observe(element);
     }
   }
+}
+
+// Collect aggregate counts only on public catalog pages.
+function countVisit(extra={}) {
+  fetch('/api/metrics',{method:'POST',body:JSON.stringify({path:location.pathname,...extra}),
+    headers:{'Content-Type':'application/json'},keepalive:true}).catch(()=>{});
+}
+countVisit();
+if(search){
+  let timer;
+  search.addEventListener('input',()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      const query=search.value.trim().toLowerCase();
+      if(!/^[\p{L}\p{M} &-]{2,50}$/u.test(query))return;
+      const first=document.querySelector('[data-search]:not([hidden])');
+      countVisit({query,found:!!first,topic:first?.querySelector('h3')?.textContent.trim()});
+    },900);
+  });
+}
+for(const gallery of document.querySelectorAll('[data-gallery]')){
+  gallery.addEventListener('click',event=>{
+    const category=event.target.dataset.category;
+    if(category===undefined)return;
+    for(const card of gallery.querySelectorAll('[data-kind]'))card.hidden=!!category&&card.dataset.kind!==category;
+  });
+}
+for(const estimate of document.querySelectorAll('[data-estimate]')){
+  function calculate(){
+    const qty=Number(estimate.elements.qty.value);
+    const extras=[...estimate.querySelectorAll(':checked[type=checkbox]')].reduce((sum,x)=>sum+Number(x.value),0);
+    const total=qty*Number(estimate.elements.material.value)+extras*(estimate.dataset.multiply==='true'?qty:1);
+    estimate.querySelector('output').textContent=estimate.checkValidity()?'Estimated cost ₹'+total.toFixed(2):'Enter a valid quantity';
+  }
+  estimate.onsubmit=event=>event.preventDefault();
+  estimate.addEventListener('input',calculate);
+  calculate();
 }

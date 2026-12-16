@@ -27,6 +27,13 @@ async function rpc(operation, objectKey, args = {}) {
 }
 
 export const bucket = {
+  async metrics(event=null) {
+    const {ok,data}=await supabase('/rest/v1/rpc/aoneprint_metrics',{method:'POST',body:{
+      storage_secret:process.env.AONE_STORAGE_SECRET,event
+    }});
+    if(!ok) throw new Error('Analytics unavailable');
+    return data;
+  },
   async get(key) {
     const data = await rpc('get', key);
     if (!data) return null;

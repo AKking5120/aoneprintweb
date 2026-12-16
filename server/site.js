@@ -1,3 +1,6 @@
+import { shell } from './rail.js';
+import { dashboard } from './dashboard.js';
+import { mutate, decorate } from './studio.js';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { adminRedirect, authRoute, authorized } from './auth.js';
@@ -50,6 +53,14 @@ function select(name, values, selected) {
 }
 
 async function adminHome(env, url) {
+  if(url.searchParams.get('tab')!=='inbox')return dashboard(env.BUCKET,url);
+  if(url.searchParams.has('id')){
+    const id=url.searchParams.get('id');
+    if(!/^\d{13}-[a-f0-9-]{36}$/.test(id))return html('Invalid ID',400);
+    const entry=await read(env.BUCKET,'quotes/'+id);
+    if(!entry)return html('Not found',404);
+    return adminPage('Quote enquiry',`<section class="admin-panel"><h2>${escape(entry.product)}</h2><dl>${Object.entries(entry.fields).map(([k,v])=>`<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join('')}</dl><form method="post" action="/admin/quote-status"><input type="hidden" name="id" value="${id}">${select('status',STATES.map(v=>[v,v]),entry.status)}<button class="btn">Save status</button></form></section>`);
+  }
   const bucket = env.BUCKET;
   const [settings, page] = await Promise.all([
     read(bucket, 'settings'), bucket.list({ prefix: 'quotes/', limit: 25, cursor: url.searchParams.get('cursor') || undefined })
@@ -77,8 +88,8 @@ ${entries.length ? `<div id="quote-filters" class="quote-filters" hidden><label 
 <label class="field">Status${select('filter', [['', 'All statuses'], ...STATES.map(state => [state, state])])}</label></div>` : ''}
 <div id="quote-list">${messages || '<p class="admin-empty">No quote requests yet.</p>'}</div>
 <p id="quote-no-matches" class="admin-empty" role="status" hidden>No matching requests on this page.</p>
-<div class="admin-pagination">${page.truncated ? `<a href="/admin/?cursor=${encodeURIComponent(page.cursor)}#quotes">Older requests</a>` : ''}
-${url.searchParams.has('cursor') ? '<a href="/admin/#quotes">Newest requests</a>' : ''}</div></section>
+<div class="admin-pagination">${page.truncated ? `<a href="/admin/?tab=inbox&cursor=${encodeURIComponent(page.cursor)}#quotes">Older requests</a>` : ''}
+${url.searchParams.has('cursor') ? '<a href="/admin/?tab=inbox#quotes">Newest requests</a>' : ''}</div></section>
 <div class="dashboard-side">
 <section id="products" class="form admin-panel"><h2>Product catalog</h2><p>Edit a description or update a product photo.</p><form action="/admin/product/" method="get">
 <label class="field">Choose a product<select name="id" required><option value="">Select product</option>${productOptions}</select></label>
@@ -124,13 +135,14 @@ async function adminMutation(request, env, url) {
   const bucket = env.BUCKET;
   const id = String(form.get('id') || '');
   const redirect = path => Response.redirect(new URL(path, url), 303);
+  if (['/admin/studio','/admin/archive'].includes(url.pathname)) return mutate(bucket,form,url);
   if (url.pathname === '/admin/settings') {
     const number = String(form.get('whatsapp') || '').replace(/[+\s()-]/g, '');
     if (number && (!/^[1-9]\d{7,14}$/.test(number) || form.get('confirmed') !== 'yes')) {
       return html('Enter a valid international number and confirm it before saving.', 400);
     }
     await write(bucket, 'settings', { whatsapp: number });
-    return redirect('/admin/?saved=1');
+    return redirect('/admin/?tab=settings&saved=1');
   }
   if (url.pathname === '/admin/quote-status') {
     const status = String(form.get('status') || '');
@@ -220,8 +232,8 @@ async function renderCatalog(path, source, bucket) {
     if (!product || !published(product) || section!==product.section) return null;
     const original=[...source.matchAll(markup)].find(match=>match[1]===id)?.[0]||'';
     const demo=(original.match(/<div class="image-slot">([\s\S]*?)<\/div>/)||[])[1]||'';
-    const photo=changes['photos/'+id]?photoMarkup(id,product,true):demo;
-    const article=`<article class="detail" data-product="${id}"><div class="eyebrow">${escape(product.category)}</div><h1>${escape(product.title)}</h1><p data-description>${escape(product.description)}</p>${prices(product)}<div class="image-slot">${photo}</div><div class="actions"><a class="btn" href="${quotePath(id)}">Request a Quote</a><a class="btn outline" href="/${section}/">Back to catalog</a></div></article>`;
+    const photo=changes['photos/'+id]?photoMarkup(id,product,true):product.replaceDemo?'':demo;
+    const article=`<article class="detail" data-product="${id}"><div class="eyebrow">${escape(product.category)}</div><h1>${escape(product.title)}</h1><p data-description>${escape(product.longDescription||product.description)}</p>${prices(product)}<div class="image-slot">${photo}</div><div class="actions"><a class="btn" href="${quotePath(id)}">Request a Quote</a><a class="btn outline" href="/${section}/">Back to catalog</a></div></article>`;
     return source.replace(markup,()=>article).replace(/<title>.*?<\/title>/,()=>'<title>'+escape(product.title)+' | Aone Prints</title>')
       .replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+escape(product.description)+'">')
       .replace(/<link rel="canonical" href="[^"]*">/,()=>'<link rel="canonical" href="https://aoneprints.in'+path+'">')
@@ -229,10 +241,10 @@ async function renderCatalog(path, source, bucket) {
   }
   const old=new Map([...source.matchAll(markup)].map(match=>[match[1],match[0]]));
   const groups=new Map();
-  for (const [key,product] of Object.entries(products)) {
+  for (const [key,product] of Object.entries(products).sort(([,a],[,b])=>(a.position??999)-(b.position??999))) {
     if (!published(product) || product.section!==section) continue;
     const demo=(old.get(key)?.match(/<div class="image-slot">([\s\S]*?)<\/div>/)||[])[1]||'';
-    const photo=changes['photos/'+key]?photoMarkup(key,product,false):demo;
+    const photo=changes['photos/'+key]?photoMarkup(key,product,false):product.replaceDemo?'':demo;
     const terms=escape([product.title,product.category,product.description].join(' ').toLowerCase())+' '+(PRODUCTS[key]?.search||'');
     const card=`<article class="card" data-product="${key}" data-search="${terms}"><div class="image-slot">${photo}</div><h3><a href="/${section}/${key}/">${escape(product.title)}</a></h3><p data-description>${escape(product.description)}</p>${prices(product)}<a class="btn small dark" href="${quotePath(key)}">Request a Quote</a></article>`;
     if (!groups.has(product.category)) groups.set(product.category,[]);
@@ -262,8 +274,39 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const bucket = env.BUCKET;
+  if(path==='/api/metrics'){
+    if(!bucket||request.method!=='POST'||!sameOrigin(request,url))return html('Forbidden',403);
+    if(Number(request.headers.get('Content-Length'))>1024)return html('Too large',413);
+    const data=await request.json().catch(()=>null);
+    if(!data||typeof data.path!=='string'||!/^\/(?:printing\/|home-decor\/|contact\/|faq\/|terms\/|quote\/|track\/)?$|^\/(?:printing|home-decor)\/[a-z0-9-]{1,90}\/$/.test(data.path))return html('Invalid path',400);
+    let event={pages:data.path};
+    if(data.query!==undefined){
+      if(typeof data.query!=='string'||!/^[\p{L}\p{M} &-]{2,50}$/u.test(data.query))return html('Invalid search',400);
+      const words=data.query.toLowerCase().trim();
+      if(!words)return html('Invalid search',400);
+      event=data.found?{hits:'all',words}:{misses:'all',missing:words};
+      if(data.found&&typeof data.topic==='string'&&data.topic.length<=120)event.topics=data.topic;
+    }
+    await bucket.metrics(event);
+    return json({ok:true});
+  }
+  if(bucket&&/^\/studio-image\/[a-f0-9-]{36}$/.test(path)&&['GET','HEAD'].includes(request.method)){
+    const image=await bucket.get(path.slice(1));
+    return image&&PHOTO_TYPES.includes(image.httpMetadata.contentType)?response(request.method==='HEAD'?null:image.body,image.httpMetadata.contentType):html('Not found',404);
+  }
   const operated = await workflow(request,bucket,url);
-  if (operated) return operated;
+  if (operated) {
+    if(path.startsWith('/admin/work/') && authorized(request) && operated.ok &&
+       operated.headers.get('Content-Type')?.startsWith('text/html')){
+      const page=await operated.text();
+      const tab=path.includes('/catalog/')?(url.searchParams.get('tab')==='services'?'services':'products'):
+        /\/(team|settings)\//.test(path)?'settings':'orders';
+      const layout=page.replace(/<header class="site-head">[\s\S]*?<main [^>]*><img [^>]+><h1>(.*?)<\/h1>([\s\S]*?)<\/main>/,
+        (_,title,content)=>shell(tab,title,content,true));
+      return new Response(layout,{headers:operated.headers});
+    }
+    return operated;
+  }
   if (['/admin/sign-in/', '/admin/sign-out/'].includes(path)) return authRoute(request, url);
   if (path === '/admin' || path.startsWith('/admin/')) {
     if (!authorized(request)) return request.method === 'GET' ? adminRedirect(url) : html('Forbidden', 403);
@@ -288,8 +331,8 @@ async function handle(request, env) {
     return photo ? response(request.method === 'HEAD' ? null : photo.body, photo.httpMetadata.contentType) : html('Not found', 404);
   }
   if (path === '/assets/config.js' && bucket) {
-    const settings = await read(bucket, 'settings').catch(() => null);
-    return response('window.aoneConfig = ' + JSON.stringify({ whatsappNumber: settings?.whatsapp || '' }) + ';', 'text/javascript; charset=utf-8');
+    const [settings,content] = await Promise.all(['settings','site-content'].map(k=>read(bucket,k).catch(()=>null)));
+    return response('window.aoneConfig = ' + JSON.stringify({ message:content?.message||'', whatsappNumber: settings?.whatsapp || '' }) + ';', 'text/javascript; charset=utf-8');
   }
   const catalogDetail=/^\/(printing|home-decor)\/([a-z0-9-]+)\/?$/.exec(path);
   let asset = await staticFile(path);
@@ -307,10 +350,14 @@ async function handle(request, env) {
     try {
       const rendered=await renderCatalog(path, asset.bytes.toString('utf8'), bucket);
       if (rendered===null) return html('Product unavailable',404);
-      return html(rendered);
+      return html(await decorate(bucket,path,rendered).catch(()=>rendered));
     } catch {
       return html('The catalog is temporarily unavailable. Please try again.',503);
     }
+  }
+  if(bucket&&asset.type.startsWith('text/html')) {
+    const page=asset.bytes.toString('utf8');
+    return html(await decorate(bucket,path,page).catch(()=>page));
   }
   return response(asset.bytes, asset.type);
 }
