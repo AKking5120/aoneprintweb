@@ -17,8 +17,8 @@ const loginForm = `<form method="post" action="${signIn}">
 function markup(form, message = '', status = 200) {
   return new Response(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Admin sign in | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"></head>
-<body><main class="wrap section"><h1>Admin sign in</h1><div class="form">${message ? `<p role="status">${message}</p>` : ''}${form}</div><p><a href="/">Back to website</a></p></main></body></html>`,
+<title>Admin sign in | Aone Prints</title><link rel="icon" href="/assets/aone.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"></head>
+<body><main class="wrap section"><a href="/"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"></a><h1>Admin sign in</h1><div class="form">${message ? `<p role="status">${message}</p>` : ''}${form}</div><p><a href="/">Back to website</a></p></main></body></html>`,
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 

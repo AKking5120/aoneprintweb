@@ -7,7 +7,7 @@ import PRODUCTS from '../worker/products.json' with { type: 'json' };
 
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8', xml: 'application/xml; charset=utf-8',
-  txt: 'text/plain; charset=utf-8', webp: 'image/webp' };
+  txt: 'text/plain; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml' };
 const STATES = ['New', 'In progress', 'Closed'];
 const PRINT_FIELDS = ['Quantity', 'Size', 'Required date', 'Artwork ready'];
 const DECOR_FIELDS = ['Dimensions or estimated area', 'Preferred finish', 'Project location', 'Installation required'];
@@ -39,8 +39,8 @@ function write(bucket, key, value) {
 function adminPage(title, content) {
   return html(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>${escape(title)} | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"></head>
-<body class="admin-body"><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/admin/"><span class="mark" aria-hidden="true">A1</span>Aone Prints Admin</a><div class="actions"><a href="/">View website</a><form method="post" action="/admin/sign-out/"><button class="btn small outline">Sign out</button></form></div></div></header>
+<title>${escape(title)} | Aone Prints</title><link rel="icon" href="/assets/aone.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"></head>
+<body class="admin-body"><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/admin/"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"> Admin</a><div class="actions"><a href="/">View website</a><form method="post" action="/admin/sign-out/"><button class="btn small outline">Sign out</button></form></div></div></header>
 <main class="wrap section"><div class="admin-heading"><h1>${escape(title)}</h1></div><div class="admin-layout">${content}</div></main><script defer src="/assets/admin.js"></script></body></html>`);
 }
 

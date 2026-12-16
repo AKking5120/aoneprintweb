@@ -26,9 +26,9 @@ const redirect = (path, cookie) => new Response(null,{status:303,headers:{...hea
 const form = (contents, target = '', upload = false) => `<form method="post" action="${e(target)}"${upload?' enctype="multipart/form-data"':''}>${contents}</form>`;
 
 function page(title, body, admin = false, status = 200) {
-  return new Response(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} | Aone Prints</title><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/workflow.js"></script></head>
-<body><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/"><span class="mark" aria-hidden="true">A1</span>Aone Prints</a><nav class="actions">${admin ? `<a href="${prefix}">Operations</a><a href="/admin/">Admin</a>${form(action('Sign out'),prefix+'logout/')}` : '<a href="/quote/">Request a Quote</a><a href="/track/">Track Order</a><a href="/contact/">Contact</a>'}</nav></div></header>
-<main class="wrap section work-layout"><h1>${e(title)}</h1>${body}</main></body></html>`,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+  return new Response(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} | Aone Prints</title><link rel="icon" href="/assets/aone.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/workflow.js"></script></head>
+<body><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"></a><nav class="actions">${admin ? `<a href="${prefix}">Operations</a><a href="/admin/">Admin</a>${form(action('Sign out'),prefix+'logout/')}` : '<a href="/quote/">Request a Quote</a><a href="/track/">Track Order</a><a href="/contact/">Contact</a>'}</nav></div></header>
+<main class="wrap section work-layout"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"><h1>${e(title)}</h1>${body}</main></body></html>`,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
 }
 
 async function who(request,bucket) {

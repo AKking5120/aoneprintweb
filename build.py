@@ -30,7 +30,7 @@ def directions():
     return f'<a href="{e(MAP, quote=True)}">Get directions</a>'
 
 def brand():
-    return '<a class="brand" href="/"><span class="mark" aria-hidden="true">A1</span>Aone Prints</a>'
+    return '<a class="brand" href="/"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"></a>'
 
 def page(path, title, description, content):
     nav = ''.join(f'<a href="{url}"{" aria-current=page" if path == url else ""}>{name}</a>' for url, name in [
@@ -40,7 +40,7 @@ def page(path, title, description, content):
         intro_script = '<script>if (matchMedia("(prefers-reduced-motion: no-preference)").matches) { try { if (!sessionStorage.getItem("aone-intro")) { sessionStorage.setItem("aone-intro", "seen"); document.documentElement.classList.add("play-intro"); } } catch {} }</script>'
     html = f'''<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)} | Aone Prints</title><meta name="description" content="{e(description, quote=True)}"><meta name="theme-color" content="#181816">
+<title>{e(title)} | Aone Prints</title><link rel="icon" href="/assets/aone.svg" type="image/svg+xml"><meta name="description" content="{e(description, quote=True)}"><meta name="theme-color" content="#181816">
 <link rel="canonical" href="{e(ORIGIN + path)}"><link rel="stylesheet" href="/assets/site.css">
 {intro_script}<script defer src="/assets/config.js"></script><script defer src="/assets/site.js"></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site-head"><div class="wrap head-inner">{brand()}
@@ -63,7 +63,7 @@ for line in Path('catalog.txt').read_text().splitlines():
         groups[category].append((title, desc, ' '.join(aliases)))
 
 page('/', HEADLINE, 'Explore printing, signage, business stationery, wall panels and more from Aone Prints in Meethapur, Badarpur. Request a quote for your project.', f'''
-<div class="brand-intro" aria-hidden="true"><div class="intro-lockup"><span class="mark">A1</span><span>Aone Prints</span><span class="intro-line"></span></div></div>
+<div class="brand-intro" aria-hidden="true"><div class="intro-lockup"><img class="shop-logo" src="/assets/aone.svg" alt="A-One Prints" width="100" height="76"><span class="intro-line"></span></div></div>
 <section class="hero"><div class="wrap hero-grid"><div class="hero-copy">
 <div class="eyebrow">Aone Prints · Badarpur</div>
 <h1>Printing &amp; Home Décor <span>in Badarpur, New Delhi.</span></h1><p>{e(TAGLINE)}</p>
